@@ -33,6 +33,9 @@ jobs:
       - name: Run Ruff Lint Check
         run: ruff check .
 
+      - name: Run Ruff Format Check
+        run: ruff format --check .
+
   test-unit:
     name: Unit & Data Contract Tests
     runs-on: ubuntu-latest
@@ -63,9 +66,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Create exports and delta directories
+      - name: Create writable exports and delta directories
         run: |
           mkdir -p exports data/delta
+          chmod -R a+rwX exports data
 
       - name: Run End-to-End Pipeline via Docker Compose
         run: |

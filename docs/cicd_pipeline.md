@@ -80,21 +80,20 @@ The CI workflow is triggered on every **Push to `main`** and **Pull Request targ
 The CD workflow triggers upon pushes to `main` or semantic release tags (`v*.*.*`).
 
 ### 3.1 Container Packaging & GHCR Registry
+- Triggered only after **CI succeeds** on `main` (via `workflow_run`), on semantic release tags (`v*.*.*`), or manually via `workflow_dispatch`.
 - Authenticates using `GITHUB_TOKEN`.
 - Builds the production image defined in `Dockerfile`:
-  - Base: `debian:trixie-slim`
-  - JRE: OpenJDK 21 headless
-  - Python: 3.11 with `pip install -r requirements.txt`
+  - Base: `python:3.11-slim`
+  - JRE: OpenJDK headless (`default-jre-headless`)
+  - Non-root execution user: `appuser` (UID `1000`)
+  - Runtime dependencies only: `pip install -r requirements.txt` (dev tools live in `requirements-dev.txt`)
 - Tags the image:
-  - `ghcr.io/livejpsingh/pharma-lakehouse-medallion:latest`
-  - `ghcr.io/livejpsingh/pharma-lakehouse-medallion:sha-<commit>`
-  - `ghcr.io/livejpsingh/pharma-lakehouse-medallion:<tag>` (when triggered by tag)
+  - `ghcr.io/livejpsingh/pharma-lakehouse-medallion:latest` (default branch)
+  - `ghcr.io/livejpsingh/pharma-lakehouse-medallion:<branch-or-semver>`
 
 ### 3.2 Automated GitHub Releases
 - When triggered by a semantic release tag (e.g. `v1.0.0`):
-  - Generates automated release notes from merged commits and PRs.
-  - Archives the Gold exported data (`gold_exports.zip`).
-  - Publishes the release on GitHub with downloadable analytical CSV packages.
+  - Generates automated release notes from merged commits and PRs via `softprops/action-gh-release@v2`.
 
 ---
 

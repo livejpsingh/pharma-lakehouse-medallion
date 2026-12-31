@@ -5,7 +5,7 @@
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3110/)
 [![Delta Lake 3.2](https://img.shields.io/badge/Delta_Lake-3.2.0-00ADD8.svg)](https://delta.io/)
 [![DuckDB](https://img.shields.io/badge/DuckDB-1.0+-FFF000.svg)](https://duckdb.org/)
-[![Unity Catalog](https://img.shields.io/badge/Unity_Catalog-MiniLake-FF3621.svg)](https://github.com/lake-data/minilake)
+[![Unity Catalog](https://img.shields.io/badge/Unity_Catalog-MiniLake-FF3621.svg)](https://github.com/dmux/minilake)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 An enterprise-grade, reproducible Data Lakehouse pipeline demonstrating the **Medallion Architecture (Bronze &rarr; Silver &rarr; Gold)** locally without cloud infrastructure costs. It emulates Databricks Workspace and Unity Catalog APIs via **MiniLake**, processes data using a hybrid **PySpark 3.5 + DuckDB** dual-engine pattern, guarantees data quality, and outputs analytical datasets to both an **interactive HTML web dashboard** and **Power BI Desktop**.
@@ -30,7 +30,7 @@ flowchart TD
     end
 
     subgraph Consumption ["Analytics & BI Consumption"]
-        F & G & H -->|DuckDB COPY TO CSV| I["data/exports/*.csv"]
+        F & G & H -->|DuckDB COPY TO CSV| I["exports/*.csv"]
         I -->|Direct Load| J["Power BI Desktop (.pbix)"]
         I -->|Embedded Web UI| K["Interactive HTML Dashboard<br/>(dashboard/index.html)"]
         C & D & E & F & G & H -.->|Explore via Web| L["MiniLake UI (http://localhost:8000)"]
@@ -50,12 +50,13 @@ flowchart TD
 
 | Layer | Object Name | Engine / Format | Function & Rules |
 |---|---|---|---|
-| **Bronze** | `pharmacy.bronze.sales_raw` | PySpark &rarr; Delta Lake | Raw ingestion with schema preservation (`inferSchema=False`). Appends metadata columns `_ingest_timestamp` and `_source_file`. Registered as `EXTERNAL DELTA`. |
-| **Silver** | `pharmacy.silver.sales_clean` | DuckDB &rarr; Managed | Cleansed, deduplicated, and type-cast records. Enforces positive revenue (`total_amount > 0`), valid dates, and standardized uppercase status codes. |
-| **Silver** | `pharmacy.silver.dq_report` | DuckDB &rarr; Managed | Operational data quality log tracking total bronze records (20), clean silver records (18), dropped records (2), and pass rate (90.0%). |
-| **Gold** | `pharmacy.gold.daily_sales` | DuckDB &rarr; CSV Export | Time-series aggregates by transaction date, sales channel, and product category. |
-| **Gold** | `pharmacy.gold.drug_performance` | DuckDB &rarr; CSV Export | Drug-level revenue ranking (`DENSE_RANK() OVER (ORDER BY revenue DESC)`), unit volume, and return rates. |
-| **Gold** | `pharmacy.gold.rep_performance` | DuckDB &rarr; CSV Export | Sales representative attainment % against target, order counts, and representative performance ranking. |
+| **Bronze** | `pharmacy.bronze.sales_raw` | PySpark &rarr; Delta Lake | Raw ingestion with schema preservation (`inferSchema=False`, all string columns). Registered as `EXTERNAL DELTA`. |
+| **Silver** | `pharmacy.silver.sales_clean` | DuckDB &rarr; Managed | Cleansed, trimmed, and type-cast records via safe `TRY_CAST`. Enforces valid dates, positive units (`> 0`), and positive revenue (`> 0.00`). |
+| **Silver** | `pharmacy.silver.sales_quarantine` | DuckDB &rarr; Managed | Persists rejected records with explicit `rejection_reason` and `quarantined_at` timestamp. |
+| **Silver** | `pharmacy.silver.dq_report` | DuckDB &rarr; Managed | Operational data quality log tracking bronze records (20), silver records (18), dropped records (2), and pass rate (90.0%) with SLA enforcement. |
+| **Gold** | `pharmacy.gold.daily_sales` | DuckDB &rarr; CSV Export | Time-series aggregates by `sale_date` and `region` (`total_revenue`, `total_units`, `transaction_count`). |
+| **Gold** | `pharmacy.gold.drug_performance` | DuckDB &rarr; CSV Export | Drug-level revenue ranking (`RANK() OVER (ORDER BY SUM(revenue) DESC)`), `dosage_form`, `total_revenue`, and `total_units`. |
+| **Gold** | `pharmacy.gold.rep_performance` | DuckDB &rarr; CSV Export | Sales representative `order_count`, `total_revenue`, `avg_order_value`, and `total_units`. |
 
 ---
 
@@ -131,7 +132,7 @@ docker run -d `
   -p 8000:8000 `
   -v "${PWD}/data:/data" `
   -v "${PWD}/exports:/data/exports" `
-  ghcr.io/lake-data/minilake:latest
+  ghcr.io/dmux/minilake:latest
 ```
 
 Verify health:
@@ -161,12 +162,12 @@ Open `dashboard/index.html` directly in your browser or serve locally:
 python -m http.server 3000 --directory dashboard
 # Navigate to http://localhost:3000
 ```
-- **Executive Metrics**: Total Revenue ($148,630.00), Units Sold (1,714), Orders (18), DQ Pass Rate (90.0%).
-- **Views**: Executive Overview, Drug Performance Rankings, Sales Rep Attainment %, and Data Quality Audit.
+- **Executive Metrics**: Total Revenue (`$31,285.00`), Units Sold (`1,550`), Validated Orders (`18`), DQ Pass Rate (`90.0%`).
+- **Views**: Daily Revenue Trends, Medication Leaderboard, Sales Representatives, and Data Quality Audit.
 
 ### 2. Microsoft Power BI Desktop
 1. Open Power BI Desktop.
-2. Load CSV files from `data/exports/`:
+2. Load CSV files from `exports/`:
    - `daily_sales.csv`
    - `drug_performance.csv`
    - `rep_performance.csv`

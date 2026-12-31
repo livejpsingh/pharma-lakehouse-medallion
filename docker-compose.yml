@@ -1,6 +1,6 @@
 services:
   minilake:
-    image: ghcr.io/dmux/minilake:latest
+    image: ${MINILAKE_IMAGE:-ghcr.io/dmux/minilake:latest}
     container_name: minilake
     ports:
       - "8000:8000"
@@ -26,8 +26,9 @@ services:
       - DATA_DIR=/data
       - EXPORTS_DIR=/data/exports
       - CONTAINER_DATA_ROOT=/data
+      - MIN_DQ_PASS_PERCENTAGE=85.0
     volumes:
       - ./data:/data
       - ./exports:/data/exports
-      - ./scripts:/workspace/scripts
+      - ./scripts:/workspace/scripts:ro
     command: ["python", "scripts/run_all.py"]
