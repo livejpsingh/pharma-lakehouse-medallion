@@ -11,6 +11,9 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
+markers = [
+    "e2e: Playwright end-to-end UI tests (require live Dashboard and MiniLake servers)",
+]
 
 [tool.ruff]
 line-length = 120
