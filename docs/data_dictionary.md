@@ -101,7 +101,7 @@ Ranks pharmaceutical product revenue using window functions.
 | `dosage_form` | `VARCHAR` | Product formulation. |
 | `total_revenue` | `DECIMAL(14,2)`| Total revenue generated across all regions. |
 | `total_units` | `BIGINT` | Total units dispensed. |
-| `revenue_rank` | `BIGINT` | Dense rank calculated via `RANK() OVER (ORDER BY SUM(revenue) DESC)`. |
+| `revenue_rank` | `BIGINT` | Rank calculated via `RANK() OVER (ORDER BY SUM(revenue) DESC)`. |
 
 ### Table 5.3: `pharmacy.gold.rep_performance`
 Calculates commercial sales performance metrics per sales representative.

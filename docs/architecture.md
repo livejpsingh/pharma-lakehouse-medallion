@@ -53,12 +53,12 @@ A primary technical innovation of this architecture is the optimal allocation of
 ### 2.1 Why PySpark for Bronze?
 - **Schema Preservation**: Ingests raw CSV columns with `inferSchema=False` so that strings are preserved without loss of leading zeroes or unexpected datetime coercions.
 - **ACID Transaction Log**: Writes Delta files with `_delta_log/00000000000000000000.json` containing table metadata, protocol version, schema, and add file actions.
-- **Auditing Columns**: Appends `_ingest_timestamp` and `_source_file` metadata columns.
+- **Idempotent Overwrites**: Uses `mode("overwrite")` and safely refreshes the `EXTERNAL DELTA` catalog registration.
 
 ### 2.2 Why DuckDB for Silver & Gold?
 - **Execution Speed**: DuckDB executes vectorized columnar operations in memory with minimal memory footprint compared to starting a JVM Spark cluster for transformations.
 - **Native Databricks API Integration**: MiniLake executes queries through `/api/2.0/sql/statements/`, providing an identical interface to cloud Databricks SQL Warehouses.
-- **Analytical Window Functions**: Native support for complex SQL functions (`DENSE_RANK()`, `SUM() OVER ()`, `EXTRACT()`).
+- **Analytical Window Functions**: Native support for SQL functions such as `RANK() OVER (ORDER BY SUM(revenue) DESC)`.
 
 ---
 

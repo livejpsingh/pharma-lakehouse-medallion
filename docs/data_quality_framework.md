@@ -34,12 +34,15 @@ The Silver layer enforces four strict quality gates in `scripts/03_silver_transf
 ```sql
 WHERE
     drug_name IS NOT NULL
-    AND units_sold IS NOT NULL
-    AND revenue IS NOT NULL
-    AND sale_date IS NOT NULL
-    AND CAST(units_sold AS INTEGER) > 0
-    AND CAST(revenue AS DECIMAL(12,2)) > 0.00;
+    AND TRIM(drug_name) <> ''
+    AND TRY_CAST(units_sold AS INTEGER) IS NOT NULL
+    AND TRY_CAST(units_sold AS INTEGER) > 0
+    AND TRY_CAST(revenue AS DECIMAL(12,2)) IS NOT NULL
+    AND TRY_CAST(revenue AS DECIMAL(12,2)) > 0.00
+    AND TRY_CAST(sale_date AS DATE) IS NOT NULL
 ```
+
+Rejected rows are persisted to `pharmacy.silver.sales_quarantine` with `rejection_reason` and `quarantined_at`. The pipeline enforces `MIN_DQ_PASS_PERCENTAGE` (default `85.0%`) at runtime and fails on SLA breach.
 
 ### Rule Definitions
 

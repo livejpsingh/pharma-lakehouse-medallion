@@ -49,7 +49,7 @@ def create_spark_session() -> SparkSession:
 def register_external_delta_table(w: WorkspaceClient, df_schema) -> None:
     """
     Registers the Delta table as an EXTERNAL DELTA table in MiniLake Unity Catalog.
-    
+
     CRITICAL ARCHITECTURAL NOTE:
     MiniLake MANAGED tables are DuckDB-native internal tables stored in DuckDB's
     private storage format, making them INVISIBLE to Spark engines.
@@ -61,12 +61,17 @@ def register_external_delta_table(w: WorkspaceClient, df_schema) -> None:
     """
     logger.info("Registering EXTERNAL DELTA table '%s' via Databricks SDK...", TABLE_BRONZE_RAW)
 
-    # Clean existing registration if already present
+    # Clean existing registration if already present (only ignore not-found errors)
     try:
         w.tables.delete(full_name=TABLE_BRONZE_RAW)
         logger.info("Existing table registration '%s' dropped.", TABLE_BRONZE_RAW)
-    except Exception:
-        pass
+    except Exception as e:
+        msg = str(e).lower()
+        if "not found" in msg or "does not exist" in msg or "404" in msg:
+            logger.info("No existing table registration for '%s' to drop.", TABLE_BRONZE_RAW)
+        else:
+            logger.error("Unexpected error dropping existing table '%s': %s", TABLE_BRONZE_RAW, e)
+            raise
 
     # Map PySpark string fields to Unity Catalog columns
     columns = [
@@ -104,10 +109,7 @@ def run_bronze_ingestion() -> None:
     try:
         # Read raw CSV with inferSchema=False (all fields ingested as pure strings)
         raw_df = (
-            spark.read.format("csv")
-            .option("header", "true")
-            .option("inferSchema", "false")
-            .load(str(RAW_DATA_PATH))
+            spark.read.format("csv").option("header", "true").option("inferSchema", "false").load(str(RAW_DATA_PATH))
         )
 
         row_count = raw_df.count()
